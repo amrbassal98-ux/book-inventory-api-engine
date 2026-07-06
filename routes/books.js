@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const books = require('../data/books');
 const auth = require('../middleware/auth');
+const { validate, reviewSchema } = require('../middleware/validate');
 
 router.get('/', (req, res) => {
     let results = books;
@@ -32,24 +33,18 @@ router.get('/:isbn/reviews', (req, res) => {
         res.json(book.reviews);
     } else {
         res.status(404).send('Book not found');
-    };
+    }
 });
 
-router.post('/:isbn/reviews', auth, (req, res) => {
+router.post('/:isbn/reviews', auth, validate(reviewSchema), (req, res) => {
     const book = books.find(b => b.isbn === req.params.isbn);
     if (!book) {
         return res.status(404).send('Book not found');
     } else {
         const username = req.user;
-        const review = req.body.review;
-        if (!review) {
-            return res.status(400).send('Please provide a review');
-        } else {
-            book.reviews[username] = review;
-            return res.status(200).send('Review added successfully');
-        };
-
-    };
+        book.reviews[username] = req.body.review;
+        return res.status(200).send('Review added successfully');
+    }
 });
-module.exports = router;
 
+module.exports = router;

@@ -3,35 +3,29 @@ const auth = require('../middleware/auth');
 const router = express.Router();
 const users = require('../data/users');
 const jwt = require('jsonwebtoken');
-const session = require('express-session');
+const { validate, registerSchema, loginSchema } = require('../middleware/validate');
 
-router.get('/', auth, (req, res)=> {
-    res.json(users.map(user => ({username: user.username})));
+router.get('/', auth, (req, res) => {
+    res.json(users.map(user => ({ username: user.username })));
 });
 
-router.post('/register', (req, res) => {
-    if (!req.body) {
-        return res.status(400).send('Please provide username and password!');
-    };
-    const {username, password} = req.body;
+router.post('/register', validate(registerSchema), (req, res) => {
+    const { username, password } = req.body;
     if (users.find(user => user.username === username)) {
         return res.status(400).send('User already exists');
     } else {
-        users.push({username, password});
+        users.push({ username, password });
         return res.status(201).send('User registered successfully');
-    };
-    });
+    }
+});
 
-router.post('/login', (req, res) => {
-    if (!req.body) {
-        return res.status(400).send('Please provide username and password!');
-    };
-    const {username, password} = req.body;
+router.post('/login', validate(loginSchema), (req, res) => {
+    const { username, password } = req.body;
     const user = users.find(user => user.username === username && user.password === password);
     if (!user) {
         return res.status(401).send('Invalid credentials');
-    } else { 
-        const token = jwt.sign({username}, 'my_jwt_secret', {expiresIn: '1h'});
+    } else {
+        const token = jwt.sign({ username }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '1h' });
         req.session.token = token;
         return res.status(200).send('Login successful');
     }
@@ -43,7 +37,8 @@ router.get('/logout', (req, res) => {
             return res.status(500).send('Could not log out.');
         } else {
             return res.status(200).send('Logout successful');
-        }});
+        }
+    });
 });
 
 module.exports = router;
